@@ -28,11 +28,7 @@ const hobbies = {
     Icon: Pencil,
     intro: "Drawing gives me a relaxed space to sketch ideas and explore visual details.",
     note: "This page will grow into a small collection of sketches, studies, and works in progress.",
-    gallery: [
-      { src: "/hobbies/drawing/frame-01.svg", alt: "Illustrative drawing gallery cover: abstract plant forms", caption: "Ink and movement · illustrative placeholder" },
-      { src: "/hobbies/drawing/frame-02.svg", alt: "Illustrative drawing gallery cover: a warm-toned form study", caption: "A shape study · illustrative placeholder" },
-      { src: "/hobbies/drawing/frame-03.svg", alt: "Illustrative drawing gallery cover: a study in blue and orange", caption: "Color notes · illustrative placeholder" },
-    ],
+    gallery: [],
   },
 } as const;
 
@@ -58,7 +54,7 @@ async function HobbyPageContent({ params }: { params: Promise<{ slug: string }> 
         <span className="hobby-page-icon" aria-hidden="true"><hobby.Icon size={30} strokeWidth={1.6} /></span>
         <div><h1>{hobby.title}</h1><p>{hobby.intro}</p></div>
       </header>
-      {"gallery" in hobby ? <GalleryCarousel title={hobby.title} images={hobby.gallery} /> : <section className="hobby-page-content"><p>{hobby.note}</p></section>}
+      {"gallery" in hobby ? <GalleryCarousel key={slug} title={hobby.title} images={hobby.gallery} /> : <section className="hobby-page-content"><p>{hobby.note}</p></section>}
       <footer className="hobby-page-footer"><span>© 2026 Saransriniv</span><a href="#main">Back to top</a></footer>
     </main>
   );

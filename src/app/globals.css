@@ -182,6 +182,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline-color: va
 .dashboard-photo-delete { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 7px; color: var(--muted); background: transparent; cursor: pointer; }
 .dashboard-photo-delete:hover:not(:disabled) { color: #b42318; background: color-mix(in srgb, #b42318 10%, transparent); }
 .dashboard-photo-delete:disabled { opacity: .45; cursor: wait; }
+.gallery-empty { display: grid; min-height: 300px; place-items: center; padding: 28px; border: 1px solid var(--soft-line); border-radius: 16px; color: var(--muted); text-align: center; }
+.gallery-empty p { max-width: 360px; margin: 0; }
 .visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; clip-path: inset(50%) !important; }
 @media (min-width: 1500px) { .paper { margin-top: 100px; } }
 @media (max-width: 760px) { .paper { width: calc(100% - 40px); margin: 32px auto; min-height: auto; } .column { padding-top: 44px; padding-bottom: 30px; } .subpage { min-height: auto; } }

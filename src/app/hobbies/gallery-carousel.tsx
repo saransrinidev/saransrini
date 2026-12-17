@@ -185,12 +185,13 @@ function imageCaption(item: GalleryImage) { return item.caption; }
 
 export function GalleryCarousel({ title, images }: { title: string; images: readonly GalleryImage[] }) {
   const [galleryImages, setGalleryImages] = useState<readonly GalleryImage[]>(images);
+  const category = title.toLowerCase() === "drawing" ? "drawing" : "photography";
 
   useEffect(() => {
     let active = true;
     const refreshPhotos = async () => {
       try {
-        const response = await fetch("/api/photography", { cache: "no-store" });
+        const response = await fetch(`/api/photography?category=${category}`, { cache: "no-store" });
         if (!response.ok) return;
         const result = await response.json() as { photos?: GalleryImage[] };
         if (active && Array.isArray(result.photos)) setGalleryImages([...result.photos, ...images]);
@@ -211,7 +212,11 @@ export function GalleryCarousel({ title, images }: { title: string; images: read
       window.removeEventListener("portfolio:photography-updated", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, [images]);
+  }, [category, images]);
+
+  if (galleryImages.length === 0) {
+    return <div className="gallery-full-bleed gallery-empty"><p>No drawings have been added yet. New artwork will appear here.</p></div>;
+  }
 
   return (
     <div className="gallery-full-bleed">

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { hasDashboardSession } from "@/lib/dashboard-auth";
-import { deleteUploadedPhoto, listUploadedPhotos, saveUploadedPhoto } from "@/lib/photography-store";
+import { deleteUploadedPhoto, listUploadedPhotos, saveUploadedPhoto, type GalleryCategory } from "@/lib/photography-store";
 
 const MAX_FILE_SIZE = 12 * 1024 * 1024;
 const imageTypes: Record<string, string> = {
@@ -11,9 +11,13 @@ const imageTypes: Record<string, string> = {
   "image/avif": ".avif",
 };
 
-export async function GET() {
+function categoryFrom(request: Request): GalleryCategory {
+  return new URL(request.url).searchParams.get("category") === "drawing" ? "drawing" : "photography";
+}
+
+export async function GET(request: Request) {
   try {
-    const photos = await listUploadedPhotos();
+    const photos = await listUploadedPhotos(categoryFrom(request));
     return Response.json({ photos }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Photography gallery load failed:", error);
@@ -49,6 +53,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Images must be smaller than 12 MB." }, { status: 400 });
   }
 
+  const category = categoryFrom(request);
   const id = randomUUID();
   const photo = {
     id,
@@ -60,7 +65,7 @@ export async function POST(request: Request) {
 
   let savedPhoto;
   try {
-    savedPhoto = await saveUploadedPhoto(photo, file, `${id}${imageTypes[file.type]}`);
+    savedPhoto = await saveUploadedPhoto(photo, file, `${category}/${id}${imageTypes[file.type]}`, category);
   } catch (error) {
     console.error("Photography upload failed:", error);
     return Response.json({ error: "Could not save the photo. Check the Supabase connection, table, and storage bucket." }, { status: 500 });
@@ -85,7 +90,7 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    const deleted = await deleteUploadedPhoto(id);
+    const deleted = await deleteUploadedPhoto(id, categoryFrom(request));
     if (!deleted) return Response.json({ error: "That photo was not found." }, { status: 404 });
     return Response.json({ deleted: true });
   } catch (error) {

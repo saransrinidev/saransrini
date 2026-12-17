@@ -23,7 +23,7 @@ function safeEqual(left: string, right: string) {
 }
 
 export function dashboardIsConfigured() {
-  return Boolean(getPassword() && getPassword()!.length >= 12 && getSigningKey());
+  return Boolean(getPassword() && getSigningKey());
 }
 
 export function verifyDashboardPassword(candidate: string) {

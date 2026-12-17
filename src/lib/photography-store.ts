@@ -7,6 +7,7 @@ export type UploadedPhoto = {
   caption: string;
   createdAt: string;
 };
+export type GalleryCategory = "photography" | "drawing";
 
 let supabase: SupabaseClient | undefined;
 
@@ -21,19 +22,21 @@ function getSupabase() {
   return supabase;
 }
 
-const bucket = () => process.env.SUPABASE_STORAGE_BUCKET || "photography";
+const bucket = () => process.env.SUPABASE_STORAGE_BUCKET || "portfolio-images";
+const bucketForPath = (imagePath: string) => imagePath.includes("/") ? bucket() : "photography";
 
 type PhotoRow = { id: string; image_path: string; title: string; created_at: string };
+const tableFor = (category: GalleryCategory) => category === "drawing" ? "drawings" : "photography";
 
-export async function listUploadedPhotos(): Promise<UploadedPhoto[]> {
+export async function listUploadedPhotos(category: GalleryCategory = "photography"): Promise<UploadedPhoto[]> {
   const { data, error } = await getSupabase()
-    .from("photography")
+    .from(tableFor(category))
     .select("id,image_path,title,created_at")
     .order("created_at", { ascending: false });
   if (error) throw error;
 
   return (data as PhotoRow[]).map((row) => {
-    const { data: publicImage } = getSupabase().storage.from(bucket()).getPublicUrl(row.image_path);
+    const { data: publicImage } = getSupabase().storage.from(bucketForPath(row.image_path)).getPublicUrl(row.image_path);
     return {
       id: row.id,
       src: publicImage.publicUrl,
@@ -44,7 +47,7 @@ export async function listUploadedPhotos(): Promise<UploadedPhoto[]> {
   });
 }
 
-export async function saveUploadedPhoto(photo: UploadedPhoto, image: File, imagePath: string): Promise<UploadedPhoto> {
+export async function saveUploadedPhoto(photo: UploadedPhoto, image: File, imagePath: string, category: GalleryCategory = "photography"): Promise<UploadedPhoto> {
   const client = getSupabase();
   const storage = client.storage.from(bucket());
   const { error: uploadError } = await storage.upload(imagePath, image, {
@@ -53,7 +56,7 @@ export async function saveUploadedPhoto(photo: UploadedPhoto, image: File, image
   });
   if (uploadError) throw uploadError;
 
-  const { error: rowError } = await client.from("photography").insert({
+  const { error: rowError } = await client.from(tableFor(category)).insert({
     id: photo.id,
     image_path: imagePath,
     title: photo.caption,
@@ -68,20 +71,20 @@ export async function saveUploadedPhoto(photo: UploadedPhoto, image: File, image
   return { ...photo, src: publicImage.publicUrl };
 }
 
-export async function deleteUploadedPhoto(id: string): Promise<boolean> {
+export async function deleteUploadedPhoto(id: string, category: GalleryCategory = "photography"): Promise<boolean> {
   const client = getSupabase();
   const { data: row, error: lookupError } = await client
-    .from("photography")
+    .from(tableFor(category))
     .select("image_path")
     .eq("id", id)
     .maybeSingle();
   if (lookupError) throw lookupError;
   if (!row) return false;
 
-  const { error: deleteRowError } = await client.from("photography").delete().eq("id", id);
+  const { error: deleteRowError } = await client.from(tableFor(category)).delete().eq("id", id);
   if (deleteRowError) throw deleteRowError;
 
-  const { error: deleteImageError } = await client.storage.from(bucket()).remove([row.image_path]);
+  const { error: deleteImageError } = await client.storage.from(bucketForPath(row.image_path)).remove([row.image_path]);
   if (deleteImageError) throw deleteImageError;
   return true;
 }

@@ -1,13 +1,14 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Camera, ImagePlus, LogOut, LockKeyhole, Trash2, Upload, X } from "lucide-react";
+import { Camera, ImagePlus, LogOut, LockKeyhole, Pencil, Trash2, Upload, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "../theme-provider";
 
 type Photo = { id: string; src: string; alt: string; caption: string; createdAt: string };
-type SessionState = "checking" | "signed-out" | "signed-in" | "unconfigured";
+type SessionState = "checking" | "signed-out" | "signed-in";
+type GalleryCategory = "photography" | "drawing";
 
 export function DashboardClient() {
   const [session, setSession] = useState<SessionState>("checking");
@@ -16,16 +17,19 @@ export function DashboardClient() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [drawings, setDrawings] = useState<Photo[]>([]);
+  const [activeTab, setActiveTab] = useState<GalleryCategory>("photography");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const previewUrlRef = useRef<string | null>(null);
 
-  async function refreshPhotos() {
-    const response = await fetch("/api/photography", { cache: "no-store" });
+  async function refreshPhotos(category: GalleryCategory) {
+    const response = await fetch(`/api/photography?category=${category}`, { cache: "no-store" });
     if (!response.ok) return;
     const result = await response.json() as { photos: Photo[] };
-    setPhotos(result.photos);
+    if (category === "drawing") setDrawings(result.photos);
+    else setPhotos(result.photos);
   }
 
   useEffect(() => {
@@ -34,14 +38,10 @@ export function DashboardClient() {
       .then((response) => response.json())
       .then(async (result: { authenticated: boolean; configured: boolean }) => {
         if (!active) return;
-        if (!result.configured) {
-          setSession("unconfigured");
-          return;
-        }
         setSession(result.authenticated ? "signed-in" : "signed-out");
-        if (result.authenticated) await refreshPhotos();
+        if (result.authenticated) await Promise.all([refreshPhotos("photography"), refreshPhotos("drawing")]);
       })
-      .catch(() => active && setSession("unconfigured"));
+      .catch(() => active && setSession("signed-out"));
     return () => { active = false; };
   }, []);
 
@@ -73,7 +73,7 @@ export function DashboardClient() {
       }
       setSession("signed-in");
       setPassword("");
-      await refreshPhotos();
+      await Promise.all([refreshPhotos("photography"), refreshPhotos("drawing")]);
     } catch {
       setMessage("Could not reach the dashboard. Try again.");
     } finally {
@@ -90,17 +90,18 @@ export function DashboardClient() {
     formData.set("title", title);
     formData.set("image", file);
     try {
-      const response = await fetch("/api/photography", { method: "POST", body: formData });
+      const response = await fetch(`/api/photography?category=${activeTab}`, { method: "POST", body: formData });
       const result = await response.json() as { photo?: Photo; error?: string };
       if (!response.ok || !result.photo) {
         setMessage(result.error || "Could not upload that image.");
         return;
       }
-      setPhotos((existing) => [result.photo!, ...existing]);
+      if (activeTab === "drawing") setDrawings((existing) => [result.photo!, ...existing]);
+      else setPhotos((existing) => [result.photo!, ...existing]);
       setTitle("");
       selectImage(null);
       formRef.current?.reset();
-      setMessage("Photo added to your public Photography gallery.");
+      setMessage(activeTab === "drawing" ? "Artwork added to your public Drawing gallery." : "Photo added to your public Photography gallery.");
       window.dispatchEvent(new Event("portfolio:photography-updated"));
     } catch {
       setMessage("Could not reach the upload service. Try again.");
@@ -109,12 +110,13 @@ export function DashboardClient() {
     }
   }
 
-  async function deletePhoto(photo: Photo) {
-    if (!window.confirm(`Delete “${photo.caption}” from your photography gallery?`)) return;
+  async function deletePhoto(photo: Photo, category: GalleryCategory) {
+    const galleryName = category === "drawing" ? "drawing gallery" : "photography gallery";
+    if (!window.confirm(`Delete “${photo.caption}” from your ${galleryName}?`)) return;
     setBusy(true);
     setMessage("");
     try {
-      const response = await fetch("/api/photography", {
+      const response = await fetch(`/api/photography?category=${category}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: photo.id }),
@@ -124,9 +126,10 @@ export function DashboardClient() {
         setMessage(result.error || "Could not delete that photo.");
         return;
       }
-      setPhotos((existing) => existing.filter((item) => item.id !== photo.id));
+      if (category === "drawing") setDrawings((existing) => existing.filter((item) => item.id !== photo.id));
+      else setPhotos((existing) => existing.filter((item) => item.id !== photo.id));
       window.dispatchEvent(new Event("portfolio:photography-updated"));
-      setMessage("Photo deleted from your gallery.");
+      setMessage(category === "drawing" ? "Artwork deleted from your gallery." : "Photo deleted from your gallery.");
     } catch {
       setMessage("Could not reach the photo service. Try again.");
     } finally {
@@ -138,6 +141,7 @@ export function DashboardClient() {
     await fetch("/api/dashboard/logout", { method: "POST" });
     setSession("signed-out");
     setPhotos([]);
+    setDrawings([]);
   }
 
   return (
@@ -159,13 +163,6 @@ export function DashboardClient() {
 
         {session === "checking" ? <p className="dashboard-status">Checking your session…</p> : null}
 
-        {session === "unconfigured" ? (
-          <section className="dashboard-panel dashboard-notice">
-            <LockKeyhole size={20} />
-            <div><h2>Set your dashboard password</h2><p>Add <code>DASHBOARD_PASSWORD</code> with at least 12 characters to <code>.env.local</code>, then restart the development server.</p></div>
-          </section>
-        ) : null}
-
         {session === "signed-out" ? (
           <form className="dashboard-panel dashboard-login" onSubmit={signIn}>
             <span className="dashboard-lock-icon"><LockKeyhole size={20} /></span>
@@ -181,11 +178,12 @@ export function DashboardClient() {
         {session === "signed-in" ? (
           <section className="dashboard-content">
             <div className="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
-              <button className="dashboard-tab active" id="photography-tab" type="button" role="tab" aria-selected="true"><Camera size={17} /> Photography</button>
+              <button className={`dashboard-tab${activeTab === "photography" ? " active" : ""}`} id="photography-tab" type="button" role="tab" aria-selected={activeTab === "photography"} onClick={() => { setActiveTab("photography"); setMessage(""); }}><Camera size={17} /> Photography</button>
+              <button className={`dashboard-tab${activeTab === "drawing" ? " active" : ""}`} id="drawing-tab" type="button" role="tab" aria-selected={activeTab === "drawing"} onClick={() => { setActiveTab("drawing"); setMessage(""); }}><Pencil size={17} /> Drawing</button>
             </div>
 
-            <section className="dashboard-panel dashboard-upload-panel" role="tabpanel" aria-labelledby="photography-tab">
-              <div className="dashboard-section-heading"><span className="dashboard-lock-icon"><ImagePlus size={20} /></span><div><h2>Add a photo</h2><p>It will appear in the public Photography carousel.</p></div></div>
+            <section className="dashboard-panel dashboard-upload-panel" role="tabpanel" aria-labelledby={`${activeTab}-tab`}>
+              <div className="dashboard-section-heading"><span className="dashboard-lock-icon"><ImagePlus size={20} /></span><div><h2>{activeTab === "drawing" ? "Add artwork" : "Add a photo"}</h2><p>It will appear in the public {activeTab === "drawing" ? "Drawing" : "Photography"} carousel.</p></div></div>
               <form ref={formRef} className="dashboard-upload-form" onSubmit={uploadPhoto}>
                 <label htmlFor="photo-title">Title</label>
                 <input id="photo-title" type="text" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="A quiet street scene" maxLength={80} required />
@@ -197,14 +195,14 @@ export function DashboardClient() {
                 </label>
                 <input className="visually-hidden" id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={(event) => selectImage(event.target.files?.[0] ?? null)} required={!file} />
                 {message && <p className="dashboard-message" role="status">{message}</p>}
-                <button className="dashboard-primary-button" type="submit" disabled={busy || !file}><ImagePlus size={16} /> {busy ? "Uploading…" : "Add to photography"}</button>
+                <button className="dashboard-primary-button" type="submit" disabled={busy || !file}><ImagePlus size={16} /> {busy ? "Uploading…" : activeTab === "drawing" ? "Add to drawing" : "Add to photography"}</button>
               </form>
             </section>
 
             <section className="dashboard-existing" aria-labelledby="uploaded-photos-title">
-              <div className="dashboard-section-heading compact"><div><h2 id="uploaded-photos-title">Uploaded photos</h2><p>{photos.length} {photos.length === 1 ? "photo" : "photos"} added through this dashboard</p></div></div>
+              <div className="dashboard-section-heading compact"><div><h2 id="uploaded-photos-title">{activeTab === "drawing" ? "Uploaded artwork" : "Uploaded photos"}</h2><p>{(activeTab === "drawing" ? drawings : photos).length} {(activeTab === "drawing" ? drawings : photos).length === 1 ? "item" : "items"} added through this dashboard</p></div></div>
               {message && <p className="dashboard-message" role="status">{message}</p>}
-              {photos.length ? <div className="dashboard-photo-grid">{photos.map((photo) => <article className="dashboard-photo-card" key={photo.id}><Image src={photo.src} alt={photo.alt} width={300} height={225} unoptimized /><div className="dashboard-photo-card-footer"><p>{photo.caption}</p><button className="dashboard-photo-delete" type="button" onClick={() => void deletePhoto(photo)} disabled={busy} aria-label={`Delete ${photo.caption}`} title="Delete photo"><Trash2 size={15} /></button></div></article>)}</div> : <p className="dashboard-empty">Your uploads will appear here.</p>}
+              {(activeTab === "drawing" ? drawings : photos).length ? <div className="dashboard-photo-grid">{(activeTab === "drawing" ? drawings : photos).map((photo) => <article className="dashboard-photo-card" key={photo.id}><Image src={photo.src} alt={photo.alt} width={300} height={225} unoptimized /><div className="dashboard-photo-card-footer"><p>{photo.caption}</p><button className="dashboard-photo-delete" type="button" onClick={() => void deletePhoto(photo, activeTab)} disabled={busy} aria-label={`Delete ${photo.caption}`} title="Delete item"><Trash2 size={15} /></button></div></article>)}</div> : <p className="dashboard-empty">{activeTab === "drawing" ? "No drawings yet. Your artwork will appear here after you upload it." : "Your uploads will appear here."}</p>}
             </section>
           </section>
         ) : null}
