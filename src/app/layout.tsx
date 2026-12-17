@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Your Name | Portfolio",
-  description: "A personal portfolio of selected work, ideas, and creative practice.",
+  title: "Saransriniv | AI Engineer",
+  description: "Saransriniv, AI engineer at Gantec.ai. Explore selected projects, ideas, and writing.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
