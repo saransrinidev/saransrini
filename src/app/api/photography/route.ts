@@ -12,7 +12,8 @@ const imageTypes: Record<string, string> = {
 };
 
 function categoryFrom(request: Request): GalleryCategory {
-  return new URL(request.url).searchParams.get("category") === "drawing" ? "drawing" : "photography";
+  const category = new URL(request.url).searchParams.get("category");
+  return category === "drawing" || category === "movies" ? category : "photography";
 }
 
 export async function GET(request: Request) {
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
   }
 
   const title = form.get("title");
+  const description = form.get("description");
   const file = form.get("image");
   if (typeof title !== "string" || !title.trim() || title.trim().length > 80) {
     return Response.json({ error: "Add a title with up to 80 characters." }, { status: 400 });
@@ -49,17 +51,21 @@ export async function POST(request: Request) {
   if (!(file instanceof File) || !imageTypes[file.type]) {
     return Response.json({ error: "Use a JPG, PNG, WebP, GIF, or AVIF image." }, { status: 400 });
   }
+  const category = categoryFrom(request);
+  if (category === "movies" && (typeof description !== "string" || !description.trim() || description.trim().length > 2000)) {
+    return Response.json({ error: "Add a movie description with up to 2,000 characters." }, { status: 400 });
+  }
   if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
     return Response.json({ error: "Images must be smaller than 12 MB." }, { status: 400 });
   }
 
-  const category = categoryFrom(request);
   const id = randomUUID();
   const photo = {
     id,
     src: "",
     alt: title.trim(),
     caption: title.trim(),
+    ...(category === "movies" ? { description: (description as string).trim() } : {}),
     createdAt: new Date().toISOString(),
   };
 

@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BookOpen, Camera, Pencil } from "lucide-react";
+import { BookOpen, Camera, Clapperboard, Pencil } from "lucide-react";
 import { ThemeToggle } from "../../theme-provider";
+import Link from "next/link";
 import { GalleryCarousel } from "../gallery-carousel";
+import { MovieGallery } from "../movie-gallery";
 
 const hobbies = {
   books: {
@@ -30,6 +32,12 @@ const hobbies = {
     note: "This page will grow into a small collection of sketches, studies, and works in progress.",
     gallery: [],
   },
+  movies: {
+    title: "Movies",
+    Icon: Clapperboard,
+    intro: "I enjoy films that stay with me long after the credits roll.",
+    note: "A place for favorite films, memorable scenes, and stories worth revisiting.",
+  },
 } as const;
 
 export function generateStaticParams() {
@@ -47,9 +55,18 @@ async function HobbyPageContent({ params }: { params: Promise<{ slug: string }> 
   const hobby = hobbies[slug as keyof typeof hobbies];
   if (!hobby) notFound();
 
+  if (slug === "movies") return (
+    <main className="hobby-full-page movie-full-page" id="main">
+      <div className="hobby-page-toolbar"><Link className="text-link back-link" href="/#hobbies">← Back to hobbies</Link><ThemeToggle /></div>
+      <header className="hobby-page-heading"><span className="hobby-page-icon" aria-hidden="true"><hobby.Icon size={30} strokeWidth={1.6} /></span><div><h1>{hobby.title}</h1><p>{hobby.intro}</p></div></header>
+      <MovieGallery />
+      <footer className="hobby-page-footer"><span>© 2026 Saransriniv</span><a href="#main">Back to top</a></footer>
+    </main>
+  );
+
   return (
     <main className="hobby-full-page" id="main">
-      <div className="hobby-page-toolbar"><a className="text-link back-link" href="/#hobbies">← Back to hobbies</a><ThemeToggle /></div>
+      <div className="hobby-page-toolbar"><Link className="text-link back-link" href="/#hobbies">← Back to hobbies</Link><ThemeToggle /></div>
       <header className="hobby-page-heading">
         <span className="hobby-page-icon" aria-hidden="true"><hobby.Icon size={30} strokeWidth={1.6} /></span>
         <div><h1>{hobby.title}</h1><p>{hobby.intro}</p></div>

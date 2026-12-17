@@ -5,9 +5,10 @@ export type UploadedPhoto = {
   src: string;
   alt: string;
   caption: string;
+  description?: string;
   createdAt: string;
 };
-export type GalleryCategory = "photography" | "drawing";
+export type GalleryCategory = "photography" | "drawing" | "movies";
 
 let supabase: SupabaseClient | undefined;
 
@@ -25,14 +26,15 @@ function getSupabase() {
 const bucket = () => process.env.SUPABASE_STORAGE_BUCKET || "portfolio-images";
 const bucketForPath = (imagePath: string) => imagePath.includes("/") ? bucket() : "photography";
 
-type PhotoRow = { id: string; image_path: string; title: string; created_at: string };
-const tableFor = (category: GalleryCategory) => category === "drawing" ? "drawings" : "photography";
+type PhotoRow = { id: string; image_path: string; title: string; description?: string | null; created_at: string };
+const tableFor = (category: GalleryCategory) => category === "drawing" ? "drawings" : category === "movies" ? "movies" : "photography";
 
 export async function listUploadedPhotos(category: GalleryCategory = "photography"): Promise<UploadedPhoto[]> {
-  const { data, error } = await getSupabase()
-    .from(tableFor(category))
-    .select("id,image_path,title,created_at")
-    .order("created_at", { ascending: false });
+  const table = getSupabase().from(tableFor(category));
+  const result = category === "movies"
+    ? await table.select("id,image_path,title,description,created_at").order("created_at", { ascending: false })
+    : await table.select("id,image_path,title,created_at").order("created_at", { ascending: false });
+  const { data, error } = result;
   if (error) throw error;
 
   return (data as PhotoRow[]).map((row) => {
@@ -42,6 +44,7 @@ export async function listUploadedPhotos(category: GalleryCategory = "photograph
       src: publicImage.publicUrl,
       alt: row.title,
       caption: row.title,
+      ...(category === "movies" ? { description: row.description || "" } : {}),
       createdAt: row.created_at,
     };
   });
@@ -60,6 +63,7 @@ export async function saveUploadedPhoto(photo: UploadedPhoto, image: File, image
     id: photo.id,
     image_path: imagePath,
     title: photo.caption,
+    ...(category === "movies" ? { description: photo.description || "" } : {}),
     created_at: photo.createdAt,
   });
   if (rowError) {

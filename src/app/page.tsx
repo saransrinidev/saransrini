@@ -1,4 +1,4 @@
-import { BookOpen, Camera, Pencil } from "lucide-react";
+import { BookOpen, Camera, Clapperboard, Pencil } from "lucide-react";
 import { ThemeToggle } from "./theme-provider";
 
 const projects = [
@@ -34,6 +34,7 @@ const hobbies = [
   { name: "Books", slug: "books", Icon: BookOpen, description: "Reading and collecting ideas, one page at a time." },
   { name: "Photography", slug: "photography", Icon: Camera, description: "Noticing light, little details, and everyday moments." },
   { name: "Drawing", slug: "drawing", Icon: Pencil, description: "Sketching concepts and making room for creative experiments." },
+  { name: "Movies", slug: "movies", Icon: Clapperboard, description: "Films, stories, and moments worth revisiting." },
 ];
 
 export default function Home() {
@@ -62,11 +63,6 @@ export default function Home() {
             </div>
           </section>
 
-          <section className="thoughts-section" id="thoughts" aria-labelledby="thoughts-title">
-            <div className="section-heading"><h2 id="thoughts-title">Thoughts</h2><a className="text-link" href="/thoughts">See all</a></div>
-            <div className="thought-list" id="thought-list">{thoughts.slice(0, 3).map((thought) => <details className="thought" key={thought.title}><summary><span>{thought.title}</span><span className="read-label">Read <span className="expand-icon" aria-hidden="true">+</span></span></summary><div className="thought-body"><span className="sample-label">Sample note</span><p>{thought.text}</p></div></details>)}</div>
-          </section>
-
           <section className="hobbies-section" id="hobbies" aria-labelledby="hobbies-title">
             <div className="section-heading"><h2 id="hobbies-title">Hobbies</h2></div>
             <ul className="hobby-list">
@@ -80,6 +76,11 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section className="thoughts-section" id="thoughts" aria-labelledby="thoughts-title">
+            <div className="section-heading"><h2 id="thoughts-title">Thoughts</h2><a className="text-link" href="/thoughts">See all</a></div>
+            <div className="thought-list" id="thought-list">{thoughts.slice(0, 3).map((thought) => <details className="thought" key={thought.title}><summary><span>{thought.title}</span><span className="read-label">Read <span className="expand-icon" aria-hidden="true">+</span></span></summary><div className="thought-body"><span className="sample-label">Sample note</span><p>{thought.text}</p></div></details>)}</div>
           </section>
 
           <section className="contact-section" id="contact" aria-labelledby="contact-title"><h2 id="contact-title">Let’s say hello.</h2><p>Have an idea, a question, or something to share?</p><p className="contact-placeholder">Your email and social links will go here.</p></section>
