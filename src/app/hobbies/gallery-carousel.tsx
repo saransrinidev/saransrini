@@ -57,6 +57,8 @@ function DepthCarousel({
   const stageRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const currentRef = useRef(0);
+  const pointerStart = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const suppressClick = useRef(false);
   const maxOffset = Math.max(1, Math.floor(visibleCards / 2));
   const boundedOffset = Math.min(maxOffset, 2);
   const responsiveSpread = Math.min(spread, Math.max(140, viewportWidth * 0.46));
@@ -107,6 +109,22 @@ function DepthCarousel({
     }
   }, [boundedOffset, cardSpread, depth, duration, ease, falloff, items.length, loop, perspective, tilt, tiltDirection, wrapIndex, blur]);
 
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch") return;
+    pointerStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = pointerStart.current;
+    pointerStart.current = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+    suppressClick.current = event.target instanceof Element && Boolean(event.target.closest(".depth-card"));
+    goTo(currentRef.current + (deltaX < 0 ? 1 : -1));
+  };
+
   useEffect(() => {
     goTo(currentRef.current);
   }, [goTo]);
@@ -140,7 +158,7 @@ function DepthCarousel({
 
   return (
     <section className="depth-gallery" aria-label="Image gallery">
-      <div className="depth-stage" ref={stageRef} style={{ "--gallery-tint": tint } as React.CSSProperties}>
+      <div className="depth-stage" ref={stageRef} onPointerDown={handlePointerDown} onPointerUp={handlePointerUp} onPointerCancel={() => { pointerStart.current = null; }} style={{ "--gallery-tint": tint } as React.CSSProperties}>
         {items.map((item, index) => (
           <button
             className="depth-card"
@@ -150,7 +168,11 @@ function DepthCarousel({
             aria-label={index === current ? `View ${item.caption} full size` : `Show ${item.caption}`}
             aria-pressed={index === current}
             style={{ width: cardWidth, height: cardHeight, borderRadius: radius }}
-            onClick={() => index !== current ? goTo(index) : setLightboxOpen(true)}
+            onClick={() => {
+              if (suppressClick.current) { suppressClick.current = false; return; }
+              if (index !== current) goTo(index);
+              else setLightboxOpen(true);
+            }}
           >
             <img src={item.src} alt={item.alt} draggable={false} />
             <span className="depth-card-shade" />

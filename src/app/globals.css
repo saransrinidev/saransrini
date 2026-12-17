@@ -97,7 +97,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline-color: va
 .hobby-page-content p { margin: 0; }
 .gallery-full-bleed { width: 100vw; margin-left: calc(50% - 50vw); margin-top: 12px; }
 .depth-gallery { width: 100%; }
-.depth-stage { position: relative; display: flex; align-items: center; justify-content: center; width: min(100% - 48px, 1240px); height: min(82svh, 900px); min-height: 820px; margin: clamp(28px, 5svh, 64px) auto 0; overflow: visible; transform-style: preserve-3d; border: 1px solid var(--soft-line); border-radius: 24px; background: color-mix(in srgb, var(--card) 28%, transparent); }
+.depth-stage { position: relative; display: flex; align-items: center; justify-content: center; width: min(100% - 48px, 1240px); height: min(82svh, 900px); min-height: 820px; margin: clamp(28px, 5svh, 64px) auto 0; overflow: visible; transform-style: preserve-3d; touch-action: pan-y; border: 1px solid var(--soft-line); border-radius: 24px; background: color-mix(in srgb, var(--card) 28%, transparent); }
 .depth-card { position: absolute; inset: 0; margin: auto; display: block; padding: 0; overflow: hidden; transform-origin: center center; border: 1px solid #ffffff18; background: var(--gallery-tint, #05060a); box-shadow: 0 28px 70px #0003; color: #fff; cursor: pointer; transition: box-shadow 180ms ease; }
 .depth-card[aria-pressed="true"] { z-index: 10 !important; box-shadow: 0 32px 90px #0005; }
 .depth-card[aria-pressed="false"] { z-index: 1 !important; }

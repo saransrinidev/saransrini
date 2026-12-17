@@ -7,7 +7,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   if (!dashboardIsConfigured()) {
-    return Response.json({ error: "Set a dashboard password with at least 12 characters in .env.local." }, { status: 503 });
+    return Response.json({ error: "The dashboard password is not configured on the server. Set DASHBOARD_PASSWORD in .env.local and restart the server." }, { status: 503 });
   }
 
   let body: { password?: unknown };
