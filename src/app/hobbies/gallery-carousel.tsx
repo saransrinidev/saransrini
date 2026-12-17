@@ -53,12 +53,14 @@ function DepthCarousel({
 }: DepthCarouselProps) {
   const [current, setCurrent] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState(1440);
   const stageRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const currentRef = useRef(0);
   const maxOffset = Math.max(1, Math.floor(visibleCards / 2));
   const boundedOffset = Math.min(maxOffset, 2);
-  const cardSpread = items.length <= 3 ? spread * 1.5 : spread;
+  const responsiveSpread = Math.min(spread, Math.max(140, viewportWidth * 0.46));
+  const cardSpread = items.length <= 3 ? responsiveSpread * 1.5 : responsiveSpread;
 
   const wrapIndex = useCallback((index: number) => (index % items.length + items.length) % items.length, [items.length]);
 
@@ -106,9 +108,14 @@ function DepthCarousel({
   }, [boundedOffset, cardSpread, depth, duration, ease, falloff, items.length, loop, perspective, tilt, tiltDirection, wrapIndex, blur]);
 
   useEffect(() => {
-    goTo(0);
-    // Arrange initial cards once after mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    goTo(currentRef.current);
+  }, [goTo]);
+
+  useEffect(() => {
+    const updateViewportWidth = () => setViewportWidth(window.innerWidth);
+    updateViewportWidth();
+    window.addEventListener("resize", updateViewportWidth);
+    return () => window.removeEventListener("resize", updateViewportWidth);
   }, []);
 
   useEffect(() => {
@@ -142,7 +149,7 @@ function DepthCarousel({
             type="button"
             aria-label={index === current ? `View ${item.caption} full size` : `Show ${item.caption}`}
             aria-pressed={index === current}
-            style={{ width: cardWidth, height: cardHeight, borderRadius: radius, transform: "translate(-50%, -50%) translateX(0) translateZ(0)" }}
+            style={{ width: cardWidth, height: cardHeight, borderRadius: radius }}
             onClick={() => index !== current ? goTo(index) : setLightboxOpen(true)}
           >
             <img src={item.src} alt={item.alt} draggable={false} />
