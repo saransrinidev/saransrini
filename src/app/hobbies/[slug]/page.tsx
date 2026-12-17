@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { BookOpen, Camera, Pencil } from "lucide-react";
 import { ThemeToggle } from "../../theme-provider";
 import { GalleryCarousel } from "../gallery-carousel";
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: hobby ? `${hobby.title} | Saransriniv` : "Hobby | Saransriniv" };
 }
 
-export default async function HobbyPage({ params }: { params: Promise<{ slug: string }> }) {
+async function HobbyPageContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const hobby = hobbies[slug as keyof typeof hobbies];
   if (!hobby) notFound();
@@ -61,4 +62,8 @@ export default async function HobbyPage({ params }: { params: Promise<{ slug: st
       <footer className="hobby-page-footer"><span>© 2026 Saransriniv</span><a href="#main">Back to top</a></footer>
     </main>
   );
+}
+
+export default function HobbyPage({ params }: { params: Promise<{ slug: string }> }) {
+  return <Suspense fallback={<main className="hobby-full-page" aria-busy="true" />}><HobbyPageContent params={params} /></Suspense>;
 }

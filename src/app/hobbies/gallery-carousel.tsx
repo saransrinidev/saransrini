@@ -184,10 +184,39 @@ function DepthCarousel({
 function imageCaption(item: GalleryImage) { return item.caption; }
 
 export function GalleryCarousel({ title, images }: { title: string; images: readonly GalleryImage[] }) {
+  const [galleryImages, setGalleryImages] = useState<readonly GalleryImage[]>(images);
+
+  useEffect(() => {
+    let active = true;
+    const refreshPhotos = async () => {
+      try {
+        const response = await fetch("/api/photography", { cache: "no-store" });
+        if (!response.ok) return;
+        const result = await response.json() as { photos?: GalleryImage[] };
+        if (active && Array.isArray(result.photos)) setGalleryImages([...result.photos, ...images]);
+      } catch {
+        // Keep the curated gallery visible when local uploads are unavailable.
+      }
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refreshPhotos();
+    };
+    void refreshPhotos();
+    window.addEventListener("focus", refreshWhenVisible);
+    window.addEventListener("portfolio:photography-updated", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshWhenVisible);
+      window.removeEventListener("portfolio:photography-updated", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [images]);
+
   return (
     <div className="gallery-full-bleed">
       <DepthCarousel
-        items={images}
+        items={galleryImages}
         depth={600}
         spread={680}
         tilt={8}
