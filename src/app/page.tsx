@@ -45,7 +45,7 @@ export default function Home() {
           <div className="page-toolbar"><ThemeToggle /></div>
           <header className="intro">
             <div className="portrait" role="img" aria-label="Saransriniv initials"><span>SS</span></div>
-            <h1>Hey, I’m Saransriniv.<br />I’m an AI engineer<br />at <a href="https://gantec.ai" target="_blank" rel="noopener noreferrer">Gantec.ai</a>.</h1>
+            <h1>Hey, I’m Saransriniv.<br />I’m an AI engineer<br /></h1>
             <p className="bio">Welcome to my little corner of the internet. I’m working on my own <a href="#projects">projects</a>, exploring new ideas, and sharing my <a href="#thoughts">thoughts</a> along the way. This is where it all comes together.</p>
             <a className="text-link contact-link" href="#contact">Get in touch <span aria-hidden="true">↗</span></a>
           </header>
