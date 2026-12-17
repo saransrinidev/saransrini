@@ -8,12 +8,12 @@ type ThemeContextValue = { theme: Theme; toggleTheme: () => void };
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>("dark");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("portfolio-theme");
-    const initialTheme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "light";
+    const initialTheme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
     setTheme(initialTheme);
     document.documentElement.dataset.theme = initialTheme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", initialTheme === "dark" ? "#000000" : "#ffffff");
