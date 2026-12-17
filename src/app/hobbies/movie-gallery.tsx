@@ -10,7 +10,7 @@ const seedMovie: Movie = {
   src: "/hobbies/movies/meiyazhagan-poster.jpg",
   alt: "Meiyazhagan Tamil film poster",
   caption: "Meiyazhagan",
-  description: "A film in my collection. Add a personal note about it from the dashboard.",
+  description: "The best movie of all time",
 };
 
 export function MovieGallery() {
